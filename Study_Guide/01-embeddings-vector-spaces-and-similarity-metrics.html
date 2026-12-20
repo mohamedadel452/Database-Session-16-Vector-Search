@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unit 01: Lexical vs Semantic Search, Embeddings, Vector Spaces &amp; Similarity Metrics</title>
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --primary: #1d4ed8;
+  --primary-soft: #dbeafe;
+  --accent: #0f766e;
+  --code-bg: #0f172a;
+  --code-text: #e2e8f0;
+  --inline-code-bg: #e2e8f0;
+  --inline-code-text: #0f172a;
+  --warn-bg: #fef3c7;
+  --warn-border: #d97706;
+  --tip-bg: #dcfce7;
+  --tip-border: #16a34a;
+  --note-bg: #e0f2fe;
+  --note-border: #0284c7;
+  --imp-bg: #f3e8ff;
+  --imp-border: #7c3aed;
+}
+
+[data-theme="dark"] {
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-alt: #1e293b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --border: #334155;
+  --primary: #60a5fa;
+  --primary-soft: #1e3a8a;
+  --accent: #2dd4bf;
+  --code-bg: #020617;
+  --code-text: #e2e8f0;
+  --inline-code-bg: #1e293b;
+  --inline-code-text: #93c5fd;
+  --warn-bg: #451a03;
+  --warn-border: #f59e0b;
+  --tip-bg: #052e16;
+  --tip-border: #22c55e;
+  --note-bg: #082f49;
+  --note-border: #38bdf8;
+  --imp-bg: #2e1065;
+  --imp-border: #a78bfa;
+}
+
+* { box-sizing: border-box; }
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 2.05;
+  direction: rtl;
+  text-align: right;
+  word-spacing: 0.03em;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0.7rem 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.topbar a { color: var(--primary); text-decoration: none; font-weight: 700; }
+.topbar-nav { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
+.theme-btn {
+  background: var(--surface-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.35rem 0.85rem;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 600;
+}
+
+.container {
+  max-width: 980px;
+  margin: 1.5rem auto 3rem;
+  padding: 2rem 2.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+}
+
+h1, h2, h3, h4 {
+  color: var(--text);
+  font-weight: 800;
+  line-height: 1.4;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+h1 {
+  font-size: 1.9rem;
+  border-bottom: 3px solid var(--primary);
+  padding-bottom: 0.6rem;
+  margin: 0 0 1.2rem 0;
+}
+h2 {
+  font-size: 1.4rem;
+  margin: 2.2rem 0 0.9rem 0;
+  padding-right: 0.75rem;
+  border-right: 4px solid var(--primary);
+}
+h3 { font-size: 1.12rem; margin: 1.6rem 0 0.7rem 0; color: var(--primary); }
+
+p { margin: 0.9rem 0; }
+ul, ol { padding-right: 1.6rem; margin: 0.8rem 0 1rem 0; }
+li { margin: 0.55rem 0; line-height: 1.95; }
+
+a { color: var(--primary); }
+bdi { unicode-bidi: isolate; }
+
+code {
+  font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+  font-size: 0.84em;
+  background: var(--inline-code-bg);
+  color: var(--inline-code-text);
+  padding: 0.06rem 0.38rem;
+  margin: 0 0.16rem;
+  border-radius: 5px;
+  direction: ltr;
+  unicode-bidi: isolate;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+pre, .codehilite {
+  direction: ltr !important;
+  text-align: left !important;
+  background: var(--code-bg);
+  color: var(--code-text);
+  border-radius: 10px;
+  padding: 0.95rem 1.2rem;
+  overflow-x: auto;
+  margin: 1.2rem 0;
+  border: 1px solid #1e293b;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+pre code, .codehilite code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Pygments Highlighting (One-Dark inspired) */
+.codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kr { color: #c084fc; font-weight: 600; }
+.codehilite .s, .codehilite .s1, .codehilite .s2 { color: #86efac; }
+.codehilite .c, .codehilite .c1, .codehilite .cm { color: #94a3b8; font-style: italic; }
+.codehilite .mi, .codehilite .mf, .codehilite .m { color: #fbbf24; }
+.codehilite .nf, .codehilite .nb { color: #38bdf8; }
+.codehilite .o { color: #f472b6; }
+.codehilite .nv { color: #fdba74; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.2rem 0;
+  font-size: 0.93rem;
+  break-inside: avoid;
+}
+th, td {
+  border: 1px solid var(--border);
+  padding: 0.65rem 0.85rem;
+  vertical-align: top;
+}
+th {
+  background: var(--surface-alt);
+  font-weight: 700;
+  color: var(--text);
+}
+tr:nth-child(even) td { background: rgba(148, 163, 184, 0.06); }
+
+blockquote {
+  margin: 1rem 0;
+  padding: 0.9rem 1.2rem;
+  border-right: 4px solid var(--note-border);
+  background: var(--note-bg);
+  border-radius: 8px;
+  break-inside: avoid;
+}
+blockquote.callout-warning { border-right-color: var(--warn-border); background: var(--warn-bg); }
+blockquote.callout-tip { border-right-color: var(--tip-border); background: var(--tip-bg); }
+blockquote.callout-important { border-right-color: var(--imp-border); background: var(--imp-bg); }
+
+details {
+  margin: 1rem 0;
+  padding: 0.8rem 1.1rem;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  break-inside: avoid;
+}
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.toc-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.9rem 1.25rem;
+  margin-bottom: 1.5rem;
+  break-inside: avoid;
+}
+.toc-box h3 { margin: 0 0 0.5rem 0; font-size: 1.05rem; }
+.toc-box ul {
+  margin: 0;
+  padding-right: 1.2rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 1.5rem;
+  list-style-type: disc;
+}
+.toc-box ul ul { display: none; }
+.toc-box li { margin: 0.15rem 0; font-size: 0.92rem; }
+
+.mermaid-box {
+  direction: ltr;
+  text-align: center;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem;
+  margin: 1.2rem 0;
+  break-inside: avoid;
+}
+.mermaid-fallback {
+  direction: ltr;
+  text-align: left;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.card {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.1rem 1.25rem;
+  transition: transform 0.15s, border-color 0.15s;
+}
+.card:hover { transform: translateY(-2px); border-color: var(--primary); }
+.card-title { font-weight: 800; color: var(--primary); font-size: 1.05rem; margin-bottom: 0.3rem; }
+.card-meta { font-size: 0.85rem; color: var(--muted); }
+
+@media print {
+  @page { size: A4; margin: 16mm 14mm; }
+  body { background: #fff !important; color: #000 !important; font-size: 10.5pt; line-height: 1.95; }
+  p { margin: 0.75rem 0; }
+  li { margin: 0.45rem 0; line-height: 1.9; }
+  code { font-size: 0.82em; padding: 0.04rem 0.32rem; margin: 0 0.14rem; }
+  .topbar, .theme-btn { display: none !important; }
+  .container { max-width: 100%; margin: 0; padding: 0; border: none; box-shadow: none; }
+  pre, .codehilite {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    padding: 0.75rem 0.95rem !important;
+    margin: 1rem 0 !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+  .mermaid-box { break-inside: avoid; padding: 0.6rem; }
+  .mermaid-box svg { max-width: 100% !important; max-height: 220mm !important; height: auto !important; }
+  .codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kr { color: #6d28d9 !important; }
+  .codehilite .s, .codehilite .s1, .codehilite .s2 { color: #15803d !important; }
+  .codehilite .c, .codehilite .c1, .codehilite .cm { color: #64748b !important; }
+  .codehilite .nf, .codehilite .nb { color: #0369a1 !important; }
+  .codehilite .mi, .codehilite .mf, .codehilite .m { color: #b45309 !important; }
+  details { border: 1px solid #cbd5e1; break-inside: auto !important; }
+  details[open] > summary { margin-bottom: 0.4rem; }
+}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="topbar-nav">
+      <a href="00-index.html">🏠 الرئيسية</a>
+      <a href="practice.html">🧪 التدريبات (Practice)</a><a href="resources.html">📚 المصادر (Resources)</a>
+    </nav>
+    <button id="themeToggle" class="theme-btn" type="button">🌓 تبديل المظهر</button>
+  </header>
+  <main class="container">
+    <div class="toc-box"><h3>فهرس المحتويات (Table of Contents)</h3><div class="toc">
+<ul>
+<li><a dir="ltr" href="#1-slide-recap" style="display:inline-block;">1. Slide Recap</a></li>
+<li><a dir="ltr" href="#2-from-zero" style="display:inline-block;">2. From Zero</a></li>
+<li><a dir="ltr" href="#3-deep-dive" style="display:inline-block;">3. Deep Dive</a></li>
+<li><a dir="ltr" href="#4-beyond-the-slides" style="display:inline-block;">4. Beyond the Slides</a></li>
+<li><a dir="ltr" href="#5-comparisons" style="display:inline-block;">5. Comparisons</a></li>
+<li><a dir="ltr" href="#6-definitions" style="display:inline-block;">6. Definitions</a></li>
+<li><a dir="ltr" href="#7-real-world-usage" style="display:inline-block;">7. Real-World Usage</a></li>
+<li><a dir="ltr" href="#8-common-mistakes" style="display:inline-block;">8. Common Mistakes</a></li>
+<li><a dir="ltr" href="#9-best-practices" style="display:inline-block;">9. Best Practices</a></li>
+<li><a dir="ltr" href="#10-senior-insights" style="display:inline-block;">10. Senior Insights</a></li>
+<li><a dir="ltr" href="#11-interview-questions" style="display:inline-block;">11. Interview Questions</a></li>
+<li><a dir="ltr" href="#12-cheat-sheet" style="display:inline-block;">12. Cheat Sheet</a></li>
+</ul>
+</div>
+</div>
+    <h1 id="unit-01-lexical-vs-semantic-search-embeddings-vector-spaces-similarity-metrics">Unit 01: Lexical vs Semantic Search, Embeddings, Vector Spaces &amp; Similarity Metrics</h1>
+<blockquote>
+<p><strong>Official Source Basis:</strong> Microsoft Learn — <em>Vector search in Azure AI Search</em> &amp; <em>VECTOR_DISTANCE (SQL Server 2025)</em><br/>
+<strong>Target Stack:</strong> SQL Server 2025 · Azure AI Search · OpenAI / Azure OpenAI Embeddings · .NET</p>
+</blockquote>
+<hr/>
+<h2 dir="ltr" id="1-slide-recap" style="text-align: right;">1. Slide Recap</h2>
+<p>استناداً إلى التوثيق الرسمي لـ <strong>Microsoft Learn</strong>، لماذا لا يكفي البحث النصي التقليدي (<bdi dir="ltr">SQL Full-Text Search</bdi> أو <bdi dir="ltr">BM25</bdi> في <bdi dir="ltr">Elasticsearch</bdi>) وحده في عصر الذكاء الاصطناعي؟</p>
+<ul>
+<li><strong>فشل البحث اللفظي (<bdi dir="ltr">Lexical / Keyword Search</bdi>):</strong> إذا بحث مستخدم عن <code dir="ltr">"حذاء مريح للمشي الطويل"</code> وكان المنتج مكتوباً باسم <code dir="ltr">"سنيكرز رياضي خفيف للركض"</code>، فإن البحث اللفظي (حتى مع <bdi dir="ltr">Stemming</bdi>!) سيعطي <strong>0 نتائج</strong> لأن الكلمتين لا تشتركان في أي حرف مشترك رغم أن <strong>المعنى (<bdi dir="ltr">Semantics</bdi>)</strong> متطابق تقريباً!</li>
+<li><strong>البحث الدلالي (<bdi dir="ltr">Semantic Search</bdi>) والـ <bdi dir="ltr">Embeddings:</bdi></strong></li>
+<li>نموذج الذكاء الاصطناعي (<strong>Embedding Model</strong> مثل <bdi dir="ltr">OpenAI</bdi> <code dir="ltr">text-embedding-3-small</code> بـ <code dir="ltr">1536</code> بُعداً، أو <code dir="ltr">text-embedding-3-large</code> بـ <code dir="ltr">3072</code> بُعداً، أو نماذج متعددة اللغات مثل <code dir="ltr">multilingual-e5</code>) يحوّل أي نص (أو صورة أو صوت) إلى <strong>مصفوفة أرقام عشرية تسمى <bdi dir="ltr">Vector</bdi> (متجه)</strong>، مثلاً <code dir="ltr">[0.012, -0.045, 0.891, 0.234]</code>!</li>
+<li>الخاصية السحرية للـ <strong><bdi dir="ltr">Vector Space</bdi> (الفضاء الشعاعي):</strong> النصوص المتشابهة في <strong>المعنى</strong> (حتى لو بلغات مختلفة: <code dir="ltr">"Laptop"</code> و <code dir="ltr">"حاسوب محمول"</code>!) تقع <strong>قريبة هندسياً من بعضها</strong> في هذا الفضاء متعدد الأبعاد!</li>
+<li><strong>مقاييس المسافة والتشابه الثلاثة الرئيسية (<bdi dir="ltr">Distance / Similarity Metrics</bdi> في <bdi dir="ltr">SQL Server 2025</bdi> و <bdi dir="ltr">Azure AI Search</bdi>):</strong></li>
+<li><strong>Cosine Distance (<code dir="ltr">cosine</code>):</strong> يقيس <strong>الزاوية</strong> بين متجهين (بغض النظر عن طول المتجه!)؛ في <bdi dir="ltr">SQL Server 2025</bdi> تتراوح المسافة بين <strong><code dir="ltr">0</code></strong> (تطابق تام في الاتجاه) و <strong><code dir="ltr">2</code></strong> (معاكسان تماماً). وهو <strong>الافتراضي والأشهر للبحث النصي!</strong></li>
+<li><strong>Euclidean Distance (<code dir="ltr">euclidean</code> / L2):</strong> يقيس <strong>المسافة المستقيمة المباشرة</strong> بين نقطتين في الفضاء (يأخذ طول المتجه واتجاهه معاً).</li>
+<li><strong>Dot Product (<code dir="ltr">dot</code> — في <bdi dir="ltr">SQL Server</bdi> يُحسب كـ <bdi dir="ltr">Negative Dot Product</bdi>):</strong> ضرب العناصر المتقابلة وجمعها؛ <strong>أسرع حسابياً</strong> من <bdi dir="ltr">Cosine</bdi> ويعطي <strong>نفس ترتيب <bdi dir="ltr">Cosine</bdi> بالضبط</strong> إذا كانت المتجهات مُطبّعة (<strong>Unit-Normalized</strong>, طولها = <code dir="ltr">1</code>، مثل مخرجات <bdi dir="ltr">OpenAI</bdi> <code dir="ltr">text-embedding-3</code>!).</li>
+</ul>
+<blockquote class="callout-warning">
+<p>⚠️ تنبيه:
+<strong><bdi dir="ltr">Common Misconceptions Corrected</bdi> (تصحيحات حرجة من <bdi dir="ltr">Microsoft Learn</bdi>):</strong>
+1. <strong>خرافة "البحث بالـ <bdi dir="ltr">Vectors</bdi> يلغي الحاجة للبحث بالكلمات (<bdi dir="ltr">BM25</bdi>)":</strong> خطأ جسيم! البحث بالـ <bdi dir="ltr">Vectors</bdi> ممتاز في <strong>المعنى والسياق والمرادفات</strong>، لكنه <strong>ضعيف جداً</strong> في البحث عن <strong>أكواد المنتجات الدقيقة (<code dir="ltr">SKU-9941A</code>)، وأرقام الأخطاء (<code dir="ltr">Error 547</code>)، والأسماء النادرة</strong>! لذلك المعيار الصناعي في الإنتاج هو دائماً <strong>Hybrid Search (BM25 + Vector)</strong>!
+2. <strong>خطأ الخلط بين <code dir="ltr">Cosine Similarity</code> و <code dir="ltr">Cosine Distance</code>:</strong> في <bdi dir="ltr">SQL Server 2025</bdi>، دالة <strong><code dir="ltr">VECTOR_DISTANCE('cosine', v1, v2)</code></strong> ترجّع <strong>المسافة (<code dir="ltr">1 - Similarity</code>)</strong>، أي أن <strong>الأصغر هو الأقرب والأفضل (<code dir="ltr">ORDER BY distance ASC</code>)</strong> وليس الأكبر!</p>
+</blockquote>
+<hr/>
+<h2 dir="ltr" id="2-from-zero" style="text-align: right;">2. From Zero</h2>
+<p>تخيل إنك بترتب <strong>الأفلام في مكتبة</strong> على خريطة 3<bdi dir="ltr">D</bdi> فيها 3 محاور:</p>
+<ul>
+<li>محور <bdi dir="ltr">X:</bdi> <strong>الأكشن</strong> (من 0 إلى 1)</li>
+<li>محور <bdi dir="ltr">Y:</bdi> <strong>الكوميديا</strong> (من 0 إلى 1)</li>
+<li>محور <bdi dir="ltr">Z:</bdi> <strong>الخيال العلمي</strong> (من 0 إلى 1)</li>
+</ul>
+<p>كده كل فيلم بقى عبارة عن <strong>متجه من 3 أرقام (<code dir="ltr">VECTOR(3)</code>)</strong>:</p>
+<ul>
+<li>فيلم <em>"The Matrix"</em>: <code dir="ltr">[0.95, 0.05, 0.98]</code></li>
+<li>فيلم <em>"Inception"</em>: <code dir="ltr">[0.90, 0.05, 0.95]</code></li>
+<li>فيلم <em>"Home Alone"</em>: <code dir="ltr">[0.10, 0.95, 0.02]</code></li>
+</ul>
+<p>لما مستخدم يسأل: "عايز فيلم زي <bdi dir="ltr">The Matrix</bdi>"، بنحسب <strong>المسافة الهندسية (<code dir="ltr">VECTOR_DISTANCE</code>)</strong> بين <code dir="ltr">[0.95, 0.05, 0.98]</code> وكل الأفلام -&gt; يطلع <em>"Inception"</em> أقرب نقطة (<code dir="ltr">distance ≈ 0.001</code>) و <em>"Home Alone"</em> أبعد نقطة (<code dir="ltr">distance ≈ 0.85</code>)!
+نماذج الـ <bdi dir="ltr">Embedding</bdi> الحديثة بتعمل نفس الفكرة بالظبط، بس بدل 3 محاور، بتستخدم <strong>1,536 محور معنى خفي</strong> (اللغة، السياق، النية، المجال، العاطفة)!</p>
+<hr/>
+<h2 dir="ltr" id="3-deep-dive" style="text-align: right;">3. Deep Dive</h2>
+<h3 dir="ltr" id="31-generating-embeddings-in-net-microsoftextensionsai-computing-distance" style="text-align: right;">3.1 Generating Embeddings in .NET (<code dir="ltr">Microsoft.Extensions.AI</code>) &amp; Computing Distance</h3>
+<p>في .<bdi dir="ltr">NET 8/9/10</bdi>، المكتبة الرسمية الموحدة من مايكروسوفت هي <strong><code dir="ltr">Microsoft.Extensions.AI</code></strong> (<code dir="ltr">IEmbeddingGenerator&lt;string, Embedding&lt;float&gt;&gt;</code>)، والتي تفصلك عن مزوّد الذكاء الاصطناعي (<bdi dir="ltr">OpenAI / Azure OpenAI / Ollama</bdi> المحلي):</p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="k">using</span><span class="w"> </span><span class="nn">Microsoft.Extensions.AI</span><span class="p">;</span>
+
+<span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nf">SemanticEncoder</span><span class="p">(</span><span class="n">IEmbeddingGenerator</span><span class="o">&lt;</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="n">Embedding</span><span class="o">&lt;</span><span class="kt">float</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">generator</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="n">Task</span><span class="o">&lt;</span><span class="kt">float</span><span class="p">[]</span><span class="o">&gt;</span><span class="w"> </span><span class="n">EmbedTextAsync</span><span class="p">(</span><span class="kt">string</span><span class="w"> </span><span class="n">text</span><span class="p">,</span><span class="w"> </span><span class="n">CancellationToken</span><span class="w"> </span><span class="n">ct</span><span class="p">)</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// تحويل النص إلى متجه أرقام (مثلاً 1536 float32)</span>
+<span class="w">        </span><span class="n">Embedding</span><span class="o">&lt;</span><span class="kt">float</span><span class="o">&gt;</span><span class="w"> </span><span class="n">embedding</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">generator</span><span class="p">.</span><span class="n">GenerateAsync</span><span class="p">(</span><span class="n">text</span><span class="p">,</span><span class="w"> </span><span class="n">cancellationToken</span><span class="p">:</span><span class="w"> </span><span class="n">ct</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">embedding</span><span class="p">.</span><span class="n">Vector</span><span class="p">.</span><span class="n">ToArray</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 dir="ltr" id="32-live-sql-server-2025-exact-vector-distance-example-vector3-vector_distance" style="text-align: right;">3.2 Live SQL Server 2025 Exact Vector Distance Example (<code dir="ltr">VECTOR(3)</code> + <code dir="ltr">VECTOR_DISTANCE</code>)</h3>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="c1">-- اختبار حي ومباشر على SQL Server 2025 Native VECTOR Data Type!</span>
+<span class="k">DECLARE</span><span class="w"> </span><span class="o">@</span><span class="n">QueryVec</span><span class="w"> </span><span class="n">VECTOR</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">CAST</span><span class="p">(</span><span class="s1">'[0.95, 0.05, 0.98]'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">VECTOR</span><span class="p">(</span><span class="mi">3</span><span class="p">));</span><span class="w"> </span><span class="c1">-- "Action + Sci-Fi"</span>
+
+<span class="k">WITH</span><span class="w"> </span><span class="n">Movies</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">SELECT</span><span class="w"> </span><span class="n">N</span><span class="s1">'The Matrix'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">Title</span><span class="p">,</span><span class="w"> </span><span class="k">CAST</span><span class="p">(</span><span class="s1">'[0.95, 0.05, 0.98]'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">VECTOR</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">Emb</span>
+<span class="w">    </span><span class="k">UNION</span><span class="w"> </span><span class="k">ALL</span>
+<span class="w">    </span><span class="k">SELECT</span><span class="w"> </span><span class="n">N</span><span class="s1">'Inception'</span><span class="p">,</span><span class="w">           </span><span class="k">CAST</span><span class="p">(</span><span class="s1">'[0.90, 0.05, 0.95]'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">VECTOR</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
+<span class="w">    </span><span class="k">UNION</span><span class="w"> </span><span class="k">ALL</span>
+<span class="w">    </span><span class="k">SELECT</span><span class="w"> </span><span class="n">N</span><span class="s1">'Home Alone'</span><span class="p">,</span><span class="w">          </span><span class="k">CAST</span><span class="p">(</span><span class="s1">'[0.10, 0.95, 0.02]'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">VECTOR</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
+<span class="p">)</span>
+<span class="k">SELECT</span>
+<span class="w">    </span><span class="n">Title</span><span class="p">,</span>
+<span class="w">    </span><span class="n">VECTOR_DISTANCE</span><span class="p">(</span><span class="s1">'cosine'</span><span class="p">,</span><span class="w">    </span><span class="o">@</span><span class="n">QueryVec</span><span class="p">,</span><span class="w"> </span><span class="n">Emb</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">CosineDist</span><span class="p">,</span>
+<span class="w">    </span><span class="n">VECTOR_DISTANCE</span><span class="p">(</span><span class="s1">'euclidean'</span><span class="p">,</span><span class="w"> </span><span class="o">@</span><span class="n">QueryVec</span><span class="p">,</span><span class="w"> </span><span class="n">Emb</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">EuclideanDist</span><span class="p">,</span>
+<span class="w">    </span><span class="n">VECTOR_DISTANCE</span><span class="p">(</span><span class="s1">'dot'</span><span class="p">,</span><span class="w">       </span><span class="o">@</span><span class="n">QueryVec</span><span class="p">,</span><span class="w"> </span><span class="n">Emb</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">NegDotProduct</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">Movies</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">CosineDist</span><span class="w"> </span><span class="k">ASC</span><span class="p">;</span><span class="w"> </span><span class="c1">-- الأصغر = الأقرب دلالياً!</span>
+</code></pre></div>
+<hr/>
+<h2 dir="ltr" id="4-beyond-the-slides" style="text-align: right;">4. Beyond the Slides</h2>
+<ol>
+<li>
+<p><strong>قاعدة توافق نموذج الـ <bdi dir="ltr">Embedding</bdi> (<bdi dir="ltr">Model Lock-in Rule</bdi>):</strong>
+   المتجهات الناتجة من نموذج <code dir="ltr">text-embedding-3-small</code> <strong>غير متوافقة إطلاقاً</strong> مع المتجهات الناتجة من <code dir="ltr">text-embedding-3-large</code> أو <code dir="ltr">nomic-embed-text</code>! إذا قررت تغيير نموذج الـ <bdi dir="ltr">Embedding</bdi> في الإنتاج، <strong>يجب إعادة توليد (<bdi dir="ltr">Re-embed</bdi>) كل الوثائق المخزنة</strong> بنفس النموذج الجديد؛ لأن كل نموذج يبني فضاءً شعاعياً خاصاً به!</p>
+</li>
+<li>
+<p><strong>حساب استهلاك الذاكرة والتخزين (<bdi dir="ltr">Matryoshka Embeddings</bdi> &amp; <code dir="ltr">float16</code>):</strong></p>
+</li>
+<li>متجه واحد بـ <code dir="ltr">1536</code> بُعداً من نوع <code dir="ltr">float32</code> (4 بايت لكل رقم) = <strong><code dir="ltr">6,144 bytes</code> (~6 KB)</strong>!</li>
+<li>لمليون وثيقة = <strong><code dir="ltr">~6 GB</code></strong> خام للـ <bdi dir="ltr">Vectors</bdi> فقط (ومع <bdi dir="ltr">HNSW Graph</bdi> قد يصل لـ <code dir="ltr">12–18 GB</code> في <bdi dir="ltr">RAM</bdi>!).</li>
+<li>الحلول الحديثة لتقليص الحجم بنسبة 50%–75% بدون خسارة دقة تُذكر:<ol>
+<li><strong>Half-Precision (<code dir="ltr">float16</code>) / Binary Quantization</strong> (مدعوم في <bdi dir="ltr">SQL Server 2025</bdi> و <bdi dir="ltr">Azure AI Search</bdi>!).</li>
+<li><strong>Matryoshka Dimension Reduction:</strong> نماذج <bdi dir="ltr">OpenAI</bdi> <code dir="ltr">text-embedding-3</code> تسمح بتقليص الأبعاد من <code dir="ltr">1536</code> إلى <code dir="ltr">512</code> بُعداً فقط (<code dir="ltr">dimensions: 512</code>) لتوفير 66% من المساحة والسرعة!</li>
+</ol>
+</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="5-comparisons" style="text-align: right;">5. Comparisons</h2>
+<h3 dir="ltr" id="51-cosine-distance-vs-euclidean-l2-vs-dot-product" style="text-align: right;">5.1 Cosine Distance vs Euclidean (L2) vs Dot Product</h3>
+<table>
+<thead>
+<tr>
+<th>المقياس</th>
+<th>ما الذي يقيسه؟</th>
+<th>حساس لطول المتجه (<bdi dir="ltr">Magnitude</bdi>)؟</th>
+<th>النطاق</th>
+<th>متى تستخدمه؟</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Cosine Distance</strong></td>
+<td>الزاوية بين المتجهين (<code dir="ltr">1 - cos θ</code>)</td>
+<td><strong>لا</strong> (يركز على الاتجاه/المعنى فقط)</td>
+<td><code dir="ltr">0</code> (متطابق) إلى <code dir="ltr">2</code> (متعاكس)</td>
+<td><strong>الافتراضي والأفضل للبحث النصي والـ <bdi dir="ltr">Embeddings</bdi></strong></td>
+</tr>
+<tr>
+<td><strong>Euclidean (<code dir="ltr">L2</code>)</strong></td>
+<td>المسافة المستقيمة بين نقطتين</td>
+<td><strong>نعم</strong></td>
+<td><code dir="ltr">0</code> إلى <code dir="ltr">∞</code></td>
+<td>الصور، الإحداثيات المكانية، أو عندما يهم حجم القيمة</td>
+</tr>
+<tr>
+<td><strong>Dot Product</strong></td>
+<td>حاصل الضرب الداخلي</td>
+<td><strong>نعم</strong> (يساوي <bdi dir="ltr">Cosine</bdi> للمتجهات المطبّعة!)</td>
+<td><code dir="ltr">-∞</code> إلى <code dir="ltr">+∞</code></td>
+<td><strong>الأسرع حسابياً</strong> مع <bdi dir="ltr">OpenAI Normalized Vectors</bdi></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Decision Rule:</strong> اختر <strong><code dir="ltr">cosine</code></strong> دائماً كنقطة بداية آمنة ومضمونة للبحث النصي الدلالي؛ واستخدم <strong><code dir="ltr">dot</code></strong> فقط عندما تكون متأكداً 100% أن نموذج الـ <bdi dir="ltr">Embedding</bdi> يُنتج <bdi dir="ltr">Unit-Normalized Vectors</bdi> وتريد أقصى سرعة حسابية!</p>
+<hr/>
+<h2 dir="ltr" id="6-definitions" style="text-align: right;">6. Definitions</h2>
+<ul>
+<li><strong>Semantic Search:</strong> البحث المعتمد على فهم المعنى والسياق والنية وراء الاستعلام بدلاً من مطابقة الحروف والكلمات الحرفية.</li>
+<li><strong>Embedding:</strong> تمثيل رقمي كثيف (مصفوفة أرقام عشرية — <bdi dir="ltr">Vector</bdi>) يلتقط المعنى الدلالي لنص أو صورة في فضاء متعدد الأبعاد.</li>
+<li><strong>Cosine Distance:</strong> مقياس للفرق الزاوي بين متجهين؛ <code dir="ltr">0</code> يعني تطابقاً دلالياً تاماً.</li>
+<li><strong><bdi dir="ltr">Dimensionality</bdi> (عدد الأبعاد):</strong> طول مصفوفة المتجه (مثلاً <code dir="ltr">1536</code> أو <code dir="ltr">3072</code>)؛ زيادته تزيد الدقة وتزيد استهلاك الذاكرة والتخزين.</li>
+<li><strong>Quantization (<code dir="ltr">float16</code> / <code dir="ltr">int8</code> / Binary):</strong> ضغط دقة الأرقام داخل المتجهات لتقليل حجم التخزين و <bdi dir="ltr">RAM</bdi> وتسريع البحث الدلالي.</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="7-real-world-usage" style="text-align: right;">7. Real-World Usage</h2>
+<p>في نظام <strong>دعم فني ذكي (<bdi dir="ltr">Enterprise Helpdesk</bdi>)</strong> لشركة برمجيات:</p>
+<ul>
+<li>العميل يكتب بالعربية: <em>"الموقع بيوقف لما أضغط دفع بالفيزا"</em>.</li>
+<li>مقالة الدعم الفني مكتوبة بالإنجليزية: <em>"Resolving Checkout Payment Gateway Timeout 504"</em>.</li>
+<li>باستخدام <strong>Multilingual Embedding Model</strong> + <strong><code dir="ltr">VECTOR_DISTANCE('cosine', @QueryVec, Emb)</code></strong>، يلتقط النظام المقالة الإنجليزية في المرتبة الأولى رغم عدم وجود كلمة مشتركة واحدة ولا حتى نفس اللغة!</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="8-common-mistakes" style="text-align: right;">8. Common Mistakes</h2>
+<h3 id="mistake-1-desc-vector_distance-sql-server-2025"><bdi dir="ltr">Mistake 1:</bdi> الترتيب التنازلي (<code dir="ltr">DESC</code>) عند استخدام <code dir="ltr">VECTOR_DISTANCE</code> في <bdi dir="ltr">SQL Server 2025</bdi>!</h3>
+<p><strong><bdi dir="ltr">BAD</bdi> (يرجّع أبعد وأسوأ النتائج في القمة لأنها مسافة وليست تشابهاً!):</strong></p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="k">SELECT</span><span class="w"> </span><span class="n">TOP</span><span class="w"> </span><span class="mi">5</span><span class="w"> </span><span class="n">Title</span><span class="p">,</span><span class="w"> </span><span class="n">VECTOR_DISTANCE</span><span class="p">(</span><span class="s1">'cosine'</span><span class="p">,</span><span class="w"> </span><span class="o">@</span><span class="n">QueryVec</span><span class="p">,</span><span class="w"> </span><span class="n">Emb</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">Dist</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">Documents</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">Dist</span><span class="w"> </span><span class="k">DESC</span><span class="p">;</span><span class="w"> </span><span class="c1">-- خطأ فادح!</span>
+</code></pre></div>
+<p><strong><bdi dir="ltr">GOOD</bdi> (الأصغر مسافةً هو الأقرب معنىً -&gt; <code dir="ltr">ORDER BY Dist ASC</code>!):</strong></p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="k">SELECT</span><span class="w"> </span><span class="n">TOP</span><span class="w"> </span><span class="mi">5</span><span class="w"> </span><span class="n">Title</span><span class="p">,</span><span class="w"> </span><span class="n">VECTOR_DISTANCE</span><span class="p">(</span><span class="s1">'cosine'</span><span class="p">,</span><span class="w"> </span><span class="o">@</span><span class="n">QueryVec</span><span class="p">,</span><span class="w"> </span><span class="n">Emb</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">Dist</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">Documents</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">Dist</span><span class="w"> </span><span class="k">ASC</span><span class="p">;</span>
+</code></pre></div>
+<h3 id="mistake-2-embeddings"><bdi dir="ltr">Mistake 2:</bdi> خلط <bdi dir="ltr">Embeddings</bdi> من نموذجين مختلفين داخل نفس الجدول</h3>
+<p><strong>BAD:</strong> فهرسة 50,000 مقال قديم بـ <code dir="ltr">ada-002</code> ثم فهرسة المقالات الجديدة بـ <code dir="ltr">text-embedding-3-small</code> في نفس العمود -&gt; نتائج بحث عشوائية تماماً!<br/>
+<strong>GOOD:</strong> احفظ عمود <code dir="ltr">EmbeddingModelVersion</code> مع كل صف، وعند تغيير النموذج أعد فهرسة العمود بالكامل (أو أنشئ عمود <code dir="ltr">VECTOR</code> جديداً).</p>
+<hr/>
+<h2 dir="ltr" id="9-best-practices" style="text-align: right;">9. Best Practices</h2>
+<ol>
+<li><strong>استخدم نفس نموذج الـ <bdi dir="ltr">Embedding</bdi> بالضبط</strong> لوقت الفهرسة (<bdi dir="ltr">Documents</bdi>) ووقت البحث (<bdi dir="ltr">User Query</bdi>).</li>
+<li><strong>خزّن <code dir="ltr">EmbeddingModelVersion</code> و <code dir="ltr">ContentHash</code></strong> بجانب كل متجه حتى لا تعيد استدعاء <bdi dir="ltr">API</bdi> الـ <bdi dir="ltr">Embedding</bdi> وتدفع تكلفة مكررة لو النص لم يتغير!</li>
+<li><strong>رتّب بـ <code dir="ltr">ASC</code></strong> مع دوال المسافة (<code dir="ltr">VECTOR_DISTANCE</code>) و <strong><code dir="ltr">DESC</code></strong> مع دوال التشابه (<code dir="ltr">Similarity</code>).</li>
+<li><strong>استخدم <code dir="ltr">Microsoft.Extensions.AI</code></strong> في .<bdi dir="ltr">NET</bdi> لفصل كودك عن مزوّد الـ <bdi dir="ltr">Embedding</bdi> الواحد.</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="10-senior-insights" style="text-align: right;">10. Senior Insights</h2>
+<ul>
+<li>
+<p><strong>لماذا البحث بالـ <bdi dir="ltr">Vectors</bdi> لا يُرجع "0 نتائج" أبداً (خطر الـ <bdi dir="ltr">Hallucination</bdi> في <bdi dir="ltr">RAG</bdi>!):</strong>
+  في <bdi dir="ltr">SQL</bdi> <code dir="ltr">LIKE</code> أو <code dir="ltr">CONTAINS</code>، لو بحثت عن <code dir="ltr">"تذكرة طيران للمريخ"</code> هيرجعلك <strong>0 صفوف</strong>. أما في <bdi dir="ltr">Vector Search</bdi>، فدالة <code dir="ltr">TOP 5 ORDER BY Distance ASC</code> <strong>سترجع لك دائماً أقرب 5 صفوف حتى لو كانت المسافة <code dir="ltr">0.78</code> (لا علاقة لها بالسؤال إطلاقاً!)</strong>! القاعدة الهندسية الحرجة في الإنتاج: <strong>ضع دائماً <code dir="ltr">Distance Threshold</code> (مثلاً <code dir="ltr">WHERE Dist &lt; 0.35</code>)</strong> لرفض النتائج البعيدة قبل تمريرها للـ <bdi dir="ltr">LLM</bdi>!</p>
+</li>
+<li>
+<p><strong>توفير التكلفة بالـ <bdi dir="ltr">Caching:</bdi></strong> تخزين <code dir="ltr">(NormalizedQuery -&gt; EmbeddingVector)</code> في <bdi dir="ltr">Redis</bdi> لمدة 24 ساعة يوفر 60%–80% من تكلفة استدعاءات <bdi dir="ltr">OpenAI Embedding API</bdi> وزمنها (<code dir="ltr">~100 ms</code> -&gt; <code dir="ltr">&lt; 1 ms</code>)!</p>
+</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="11-interview-questions" style="text-align: right;">11. Interview Questions</h2>
+<h3 id="q1-junior-lexical-search-semantic-search-embedding"><bdi dir="ltr">Q1</bdi> (<bdi dir="ltr">Junior</bdi>): إيه الفرق بين البحث اللفظي (<bdi dir="ltr">Lexical Search</bdi>) والبحث الدلالي (<bdi dir="ltr">Semantic Search</bdi>)، وما هو الـ <bdi dir="ltr">Embedding</bdi>؟</h3>
+<p><strong>Model Answer:</strong>
+<strong>Lexical Search</strong> (مثل <bdi dir="ltr">SQL FTS</bdi> و <bdi dir="ltr">BM25</bdi>) يطابق الكلمات والحروف والجذور حرفياً، فيفشل عندما يستخدم المستخدم مرادفات أو صياغة مختلفة للمعنى. أما <strong>Semantic Search</strong> فيحوّل النصوص إلى <strong>Embeddings</strong> (متجهات أرقام عالية الأبعاد تمثل المعنى في فضاء رياضي) عبر نموذج ذكاء اصطناعي، ثم يبحث عن أقرب المتجهات هندسياً باستخدام مقاييس مثل <strong>Cosine Distance</strong>، فيفهم المعنى والمرادفات بل واللغات المختلفة!</p>
+<ul>
+<li><strong>Follow-up:</strong> متى يتفوق البحث اللفظي (<bdi dir="ltr">BM25</bdi>) على البحث الدلالي (<bdi dir="ltr">Vector</bdi>)؟ (الإجابة: عند البحث عن أكواد دقيقة مثل <code dir="ltr">SKU-4092</code> أو أرقام فواتير أو رموز أخطاء).</li>
+<li><strong>Red Flag Answer:</strong> "الـ <bdi dir="ltr">Embeddings</bdi> هي ضغط لنص الـ <bdi dir="ltr">JSON</bdi> عشان ياخد مساحة أقل."</li>
+</ul>
+<h3 id="q2-mid-cosine-distance-euclidean-distance-dot-product-openai-embeddings"><bdi dir="ltr">Q2</bdi> (<bdi dir="ltr">Mid</bdi>): قارن بين <code dir="ltr">Cosine Distance</code> و <code dir="ltr">Euclidean Distance</code> و <code dir="ltr">Dot Product</code>، وأيها تستخدم مع <bdi dir="ltr">OpenAI Embeddings</bdi>؟</h3>
+<p><strong>Model Answer:</strong></p>
+<ul>
+<li><strong><code dir="ltr">Cosine Distance</code></strong> تقيس الزاوية بين متجهين وتتجاهل طول المتجه، وهي المعيار الأساسي للنصوص.</li>
+<li><strong><code dir="ltr">Euclidean (L2)</code></strong> تقيس المسافة الخطية المباشرة وتأخذ الطول في الاعتبار.</li>
+<li><strong><code dir="ltr">Dot Product</code></strong> أسرع حسابياً وتعطي <strong>نفس ترتيب <bdi dir="ltr">Cosine</bdi> بالضبط</strong> عندما تكون المتجهات <strong>Unit-Normalized</strong> (مثل <bdi dir="ltr">OpenAI</bdi> <code dir="ltr">text-embedding-3</code>).</li>
+<li><strong>Follow-up:</strong> في <bdi dir="ltr">SQL Server 2025</bdi>، هل نرتب نتائج <code dir="ltr">VECTOR_DISTANCE('cosine', @QueryVec, Emb)</code> تصاعدياً (<code dir="ltr">ASC</code>) أم تنازلياً (<code dir="ltr">DESC</code>)؟ (الإجابة: <strong>تصاعدياً <code dir="ltr">ASC</code></strong> لأنها تحسب المسافة؛ <code dir="ltr">0</code> = تطابق تام!).</li>
+<li><strong>Red Flag Answer:</strong> "نرتب <code dir="ltr">VECTOR_DISTANCE</code> بـ <code dir="ltr">DESC</code> عشان الأكبر هو الأقرب."</li>
+</ul>
+<h3 id="q3-senior-1536-float32-distance-threshold"><bdi dir="ltr">Q3</bdi> (<bdi dir="ltr">Senior</bdi>): ما هي التكلفة التخزينية لمليون وثيقة بمتجهات <code dir="ltr">1536</code> بُعداً (<code dir="ltr">float32</code>)، وكيف تقلصها في الإنتاج دون تدمير دقة البحث، وما هو خطر غياب الـ <code dir="ltr">Distance Threshold</code>؟</h3>
+<p><strong>Model Answer:</strong>
+كل متجه <code dir="ltr">1536 × 4 bytes = 6 KB</code> -&gt; لمليون وثيقة نحتاج <strong><code dir="ltr">~6 GB</code></strong> للبيانات الخام فقط (و <code dir="ltr">12–18 GB</code> مع <bdi dir="ltr">HNSW Index</bdi> في <bdi dir="ltr">RAM</bdi>). لتقليص ذلك بنسبة 50%–75% نستخدم <strong>Quantization (<code dir="ltr">float16</code> أو <code dir="ltr">int8</code>/Binary)</strong> أو <strong>Matryoshka Dimension Reduction</strong> (تقليص <code dir="ltr">1536</code> إلى <code dir="ltr">512</code> بُعداً مع نماذج <code dir="ltr">text-embedding-3</code>). أما خطر غياب <strong><code dir="ltr">Distance Threshold</code></strong> فهو أن <bdi dir="ltr">Vector Search</bdi> يرجّع دائماً <code dir="ltr">TOP K</code> صفوف حتى لو كانت غير مرتبطة تماماً بالسؤال، مما يغذي الـ <bdi dir="ltr">LLM</bdi> بسياق خاطئ ويسبب <strong>Hallucinations</strong>!</p>
+<ul>
+<li><strong>Follow-up:</strong> ماذا يحدث لو غيّرت نموذج الـ <bdi dir="ltr">Embedding</bdi> في الإنتاج دون إعادة فهرسة الوثائق القديمة؟ (الإجابة: تنهار دقة البحث تماماً لأن لكل نموذج فضاءً شعاعياً مختلفاً وغير متوافق!).</li>
+<li><strong>Red Flag Answer:</strong> "عادي نستخدم <code dir="ltr">text-embedding-3-small</code> للوثائق و <code dir="ltr">text-embedding-3-large</code> لاستعلام المستخدم."</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="12-cheat-sheet" style="text-align: right;">12. Cheat Sheet</h2>
+<table>
+<thead>
+<tr>
+<th>المفهوم</th>
+<th>القاعدة السريعة</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Embedding</strong></td>
+<td>تحويل النص إلى متجه أرقام <code dir="ltr">VECTOR(1536)</code> يمثل المعنى الدلالي</td>
+</tr>
+<tr>
+<td><strong>المقياس الافتراضي للنصوص</strong></td>
+<td><strong><code dir="ltr">Cosine Distance</code></strong> (<code dir="ltr">0</code> = تطابق تام، <code dir="ltr">2</code> = تعاكس) — رتّب دائماً <strong><code dir="ltr">ASC</code></strong>!</td>
+</tr>
+<tr>
+<td><strong>SQL Server 2025 Native</strong></td>
+<td><code dir="ltr">VECTOR(n)</code> + <code dir="ltr">VECTOR_DISTANCE('cosine', @q, col)</code></td>
+</tr>
+<tr>
+<td><strong>توفير <bdi dir="ltr">RAM</bdi> &amp; <bdi dir="ltr">Storage</bdi></strong></td>
+<td>استخدم <code dir="ltr">float16</code> / <bdi dir="ltr">Quantization</bdi> أو تقليص أبعاد <bdi dir="ltr">Matryoshka</bdi> (<code dir="ltr">512</code> بدل <code dir="ltr">1536</code>)</td>
+</tr>
+<tr>
+<td><strong>منع النتائج العشوائية</strong></td>
+<td>طبّق دائماً <strong><code dir="ltr">Distance Threshold</code></strong> (مثلاً <code dir="ltr">WHERE Dist &lt; 0.35</code>)</td>
+</tr>
+</tbody>
+</table>
+  </main>
+  <script>
+(function() {
+  const saved = localStorage.getItem('sg-theme');
+  if (saved) document.documentElement.setAttribute('data-theme', saved);
+  const btn = document.getElementById('themeToggle');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', cur);
+      localStorage.setItem('sg-theme', cur);
+    });
+  }
+})();
+</script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    if (window.mermaid) {
+      mermaid.initialize({ startOnLoad: true, theme: 'neutral', securityLevel: 'loose' });
+    }
+  </script>
+</body>
+</html>

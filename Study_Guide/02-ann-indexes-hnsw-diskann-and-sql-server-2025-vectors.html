@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unit 02: Vector Indexing &amp; ANN Algorithms (`HNSW`, `IVF`, `DiskANN`) &amp; SQL Server 2025 Native `VECTOR`</title>
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --primary: #1d4ed8;
+  --primary-soft: #dbeafe;
+  --accent: #0f766e;
+  --code-bg: #0f172a;
+  --code-text: #e2e8f0;
+  --inline-code-bg: #e2e8f0;
+  --inline-code-text: #0f172a;
+  --warn-bg: #fef3c7;
+  --warn-border: #d97706;
+  --tip-bg: #dcfce7;
+  --tip-border: #16a34a;
+  --note-bg: #e0f2fe;
+  --note-border: #0284c7;
+  --imp-bg: #f3e8ff;
+  --imp-border: #7c3aed;
+}
+
+[data-theme="dark"] {
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-alt: #1e293b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --border: #334155;
+  --primary: #60a5fa;
+  --primary-soft: #1e3a8a;
+  --accent: #2dd4bf;
+  --code-bg: #020617;
+  --code-text: #e2e8f0;
+  --inline-code-bg: #1e293b;
+  --inline-code-text: #93c5fd;
+  --warn-bg: #451a03;
+  --warn-border: #f59e0b;
+  --tip-bg: #052e16;
+  --tip-border: #22c55e;
+  --note-bg: #082f49;
+  --note-border: #38bdf8;
+  --imp-bg: #2e1065;
+  --imp-border: #a78bfa;
+}
+
+* { box-sizing: border-box; }
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 2.05;
+  direction: rtl;
+  text-align: right;
+  word-spacing: 0.03em;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0.7rem 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.topbar a { color: var(--primary); text-decoration: none; font-weight: 700; }
+.topbar-nav { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
+.theme-btn {
+  background: var(--surface-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.35rem 0.85rem;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 600;
+}
+
+.container {
+  max-width: 980px;
+  margin: 1.5rem auto 3rem;
+  padding: 2rem 2.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+}
+
+h1, h2, h3, h4 {
+  color: var(--text);
+  font-weight: 800;
+  line-height: 1.4;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+h1 {
+  font-size: 1.9rem;
+  border-bottom: 3px solid var(--primary);
+  padding-bottom: 0.6rem;
+  margin: 0 0 1.2rem 0;
+}
+h2 {
+  font-size: 1.4rem;
+  margin: 2.2rem 0 0.9rem 0;
+  padding-right: 0.75rem;
+  border-right: 4px solid var(--primary);
+}
+h3 { font-size: 1.12rem; margin: 1.6rem 0 0.7rem 0; color: var(--primary); }
+
+p { margin: 0.9rem 0; }
+ul, ol { padding-right: 1.6rem; margin: 0.8rem 0 1rem 0; }
+li { margin: 0.55rem 0; line-height: 1.95; }
+
+a { color: var(--primary); }
+bdi { unicode-bidi: isolate; }
+
+code {
+  font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+  font-size: 0.84em;
+  background: var(--inline-code-bg);
+  color: var(--inline-code-text);
+  padding: 0.06rem 0.38rem;
+  margin: 0 0.16rem;
+  border-radius: 5px;
+  direction: ltr;
+  unicode-bidi: isolate;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+pre, .codehilite {
+  direction: ltr !important;
+  text-align: left !important;
+  background: var(--code-bg);
+  color: var(--code-text);
+  border-radius: 10px;
+  padding: 0.95rem 1.2rem;
+  overflow-x: auto;
+  margin: 1.2rem 0;
+  border: 1px solid #1e293b;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+pre code, .codehilite code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Pygments Highlighting (One-Dark inspired) */
+.codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kr { color: #c084fc; font-weight: 600; }
+.codehilite .s, .codehilite .s1, .codehilite .s2 { color: #86efac; }
+.codehilite .c, .codehilite .c1, .codehilite .cm { color: #94a3b8; font-style: italic; }
+.codehilite .mi, .codehilite .mf, .codehilite .m { color: #fbbf24; }
+.codehilite .nf, .codehilite .nb { color: #38bdf8; }
+.codehilite .o { color: #f472b6; }
+.codehilite .nv { color: #fdba74; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.2rem 0;
+  font-size: 0.93rem;
+  break-inside: avoid;
+}
+th, td {
+  border: 1px solid var(--border);
+  padding: 0.65rem 0.85rem;
+  vertical-align: top;
+}
+th {
+  background: var(--surface-alt);
+  font-weight: 700;
+  color: var(--text);
+}
+tr:nth-child(even) td { background: rgba(148, 163, 184, 0.06); }
+
+blockquote {
+  margin: 1rem 0;
+  padding: 0.9rem 1.2rem;
+  border-right: 4px solid var(--note-border);
+  background: var(--note-bg);
+  border-radius: 8px;
+  break-inside: avoid;
+}
+blockquote.callout-warning { border-right-color: var(--warn-border); background: var(--warn-bg); }
+blockquote.callout-tip { border-right-color: var(--tip-border); background: var(--tip-bg); }
+blockquote.callout-important { border-right-color: var(--imp-border); background: var(--imp-bg); }
+
+details {
+  margin: 1rem 0;
+  padding: 0.8rem 1.1rem;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  break-inside: avoid;
+}
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.toc-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.9rem 1.25rem;
+  margin-bottom: 1.5rem;
+  break-inside: avoid;
+}
+.toc-box h3 { margin: 0 0 0.5rem 0; font-size: 1.05rem; }
+.toc-box ul {
+  margin: 0;
+  padding-right: 1.2rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 1.5rem;
+  list-style-type: disc;
+}
+.toc-box ul ul { display: none; }
+.toc-box li { margin: 0.15rem 0; font-size: 0.92rem; }
+
+.mermaid-box {
+  direction: ltr;
+  text-align: center;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem;
+  margin: 1.2rem 0;
+  break-inside: avoid;
+}
+.mermaid-fallback {
+  direction: ltr;
+  text-align: left;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.card {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.1rem 1.25rem;
+  transition: transform 0.15s, border-color 0.15s;
+}
+.card:hover { transform: translateY(-2px); border-color: var(--primary); }
+.card-title { font-weight: 800; color: var(--primary); font-size: 1.05rem; margin-bottom: 0.3rem; }
+.card-meta { font-size: 0.85rem; color: var(--muted); }
+
+@media print {
+  @page { size: A4; margin: 16mm 14mm; }
+  body { background: #fff !important; color: #000 !important; font-size: 10.5pt; line-height: 1.95; }
+  p { margin: 0.75rem 0; }
+  li { margin: 0.45rem 0; line-height: 1.9; }
+  code { font-size: 0.82em; padding: 0.04rem 0.32rem; margin: 0 0.14rem; }
+  .topbar, .theme-btn { display: none !important; }
+  .container { max-width: 100%; margin: 0; padding: 0; border: none; box-shadow: none; }
+  pre, .codehilite {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    padding: 0.75rem 0.95rem !important;
+    margin: 1rem 0 !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+  .mermaid-box { break-inside: avoid; padding: 0.6rem; }
+  .mermaid-box svg { max-width: 100% !important; max-height: 220mm !important; height: auto !important; }
+  .codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kr { color: #6d28d9 !important; }
+  .codehilite .s, .codehilite .s1, .codehilite .s2 { color: #15803d !important; }
+  .codehilite .c, .codehilite .c1, .codehilite .cm { color: #64748b !important; }
+  .codehilite .nf, .codehilite .nb { color: #0369a1 !important; }
+  .codehilite .mi, .codehilite .mf, .codehilite .m { color: #b45309 !important; }
+  details { border: 1px solid #cbd5e1; break-inside: auto !important; }
+  details[open] > summary { margin-bottom: 0.4rem; }
+}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="topbar-nav">
+      <a href="00-index.html">🏠 الرئيسية</a>
+      <a href="practice.html">🧪 التدريبات (Practice)</a><a href="resources.html">📚 المصادر (Resources)</a>
+    </nav>
+    <button id="themeToggle" class="theme-btn" type="button">🌓 تبديل المظهر</button>
+  </header>
+  <main class="container">
+    <div class="toc-box"><h3>فهرس المحتويات (Table of Contents)</h3><div class="toc">
+<ul>
+<li><a dir="ltr" href="#1-slide-recap" style="display:inline-block;">1. Slide Recap</a></li>
+<li><a dir="ltr" href="#2-from-zero" style="display:inline-block;">2. From Zero</a></li>
+<li><a dir="ltr" href="#3-deep-dive" style="display:inline-block;">3. Deep Dive</a></li>
+<li><a dir="ltr" href="#4-beyond-the-slides" style="display:inline-block;">4. Beyond the Slides</a></li>
+<li><a dir="ltr" href="#5-comparisons" style="display:inline-block;">5. Comparisons</a></li>
+<li><a dir="ltr" href="#6-definitions" style="display:inline-block;">6. Definitions</a></li>
+<li><a dir="ltr" href="#7-real-world-usage" style="display:inline-block;">7. Real-World Usage</a></li>
+<li><a dir="ltr" href="#8-common-mistakes" style="display:inline-block;">8. Common Mistakes</a></li>
+<li><a dir="ltr" href="#9-best-practices" style="display:inline-block;">9. Best Practices</a></li>
+<li><a dir="ltr" href="#10-senior-insights" style="display:inline-block;">10. Senior Insights</a></li>
+<li><a dir="ltr" href="#11-interview-questions" style="display:inline-block;">11. Interview Questions</a></li>
+<li><a dir="ltr" href="#12-cheat-sheet" style="display:inline-block;">12. Cheat Sheet</a></li>
+</ul>
+</div>
+</div>
+    <h1 id="unit-02-vector-indexing-ann-algorithms-hnsw-ivf-diskann-sql-server-2025-native-vector">Unit 02: Vector Indexing &amp; ANN Algorithms (<code dir="ltr">HNSW</code>, <code dir="ltr">IVF</code>, <code dir="ltr">DiskANN</code>) &amp; SQL Server 2025 Native <code dir="ltr">VECTOR</code></h1>
+<blockquote>
+<p><strong>Official Source Basis:</strong> Microsoft Learn — <em>Vector search and vector indexes in the SQL Database Engine (SQL Server 2025)</em> &amp; <em>Vector data type</em><br/>
+<strong>Target Systems:</strong> Microsoft SQL Server 2025 · Azure AI Search · Qdrant / Pinecone / pgvector</p>
+</blockquote>
+<hr/>
+<h2 dir="ltr" id="1-slide-recap" style="text-align: right;">1. Slide Recap</h2>
+<p>استناداً إلى وثائق <strong>Microsoft Learn</strong> الرسمية لـ <strong>SQL Server 2025</strong> و <strong>Azure AI Search</strong>:</p>
+<ul>
+<li>
+<p><strong>لماذا يفشل الـ <bdi dir="ltr">Exact k-NN</bdi> (<bdi dir="ltr">Brute-Force Scan</bdi>) عند الملايين؟</strong>
+  حساب <code dir="ltr">VECTOR_DISTANCE</code> ضد كل صف في الجدول (<bdi dir="ltr">Exact Nearest Neighbor</bdi> — <code dir="ltr">k-NN</code>) يعطي دقة <strong>100% Recall</strong> وممتاز حتى <strong><code dir="ltr">~50,000</code> صف</strong>؛ لكن على <strong>10 ملايين صف × 1,536 بُعد</strong> يعني أكثر من <strong>15 مليار عملية ضرب عشرية لكل استعلام واحد!</strong></p>
+</li>
+<li>
+<p><strong>الحل الهندسي — خوارزميات البحث التقريبي السريع (<code dir="ltr">ANN</code> — Approximate Nearest Neighbor):</strong>
+  تضحي بنسبة ضئيلة جداً من الدقة (مثلاً <strong>97%–99% Recall</strong> بدلاً من 100%) مقابل تسريع البحث من ثوانٍ إلى <strong>بضع مللي ثوانٍ (<code dir="ltr">O(log N)</code>)</strong>!</p>
+</li>
+<li>
+<p><strong><code dir="ltr">HNSW</code> (Hierarchical Navigable Small World):</strong> المعيار الذهبي في <strong><bdi dir="ltr">Azure AI Search</bdi> و <bdi dir="ltr">Elasticsearch</bdi> و <bdi dir="ltr">Qdrant</bdi> و <bdi dir="ltr">pgvector</bdi></strong>. يبني شبكة رسومية متعددة الطبقات (مثل فكرة الـ <bdi dir="ltr">Skip List:</bdi> طبقة عليا لقفزات سريعة واسعة -&gt; طبقات سفلية للتقريب الدقيق). <strong>سريع جداً</strong> لكنه يستهلك <strong><bdi dir="ltr">RAM</bdi> عالية</strong> (لأن الـ <bdi dir="ltr">Graph</bdi> كله يجب أن يبقى في الذاكرة!).</p>
+</li>
+<li><strong><code dir="ltr">IVF</code> (Inverted File Index):</strong> يقسّم الفضاء الشعاعي إلى عناقيد (<strong>Clusters / Voronoï Cells</strong> بـ <bdi dir="ltr">K-Means</bdi>)، وعند البحث يفحص أقرب <code dir="ltr">nprobe</code> عناقيد فقط. استهلاك <bdi dir="ltr">RAM</bdi> أقل من <bdi dir="ltr">HNSW</bdi>، لكنه يحتاج إعادة تدريب عند تغير توزيع البيانات.</li>
+<li><strong><code dir="ltr">DiskANN</code> (اختراع <bdi dir="ltr">Microsoft Research</bdi> — المدمج رسمياً في <bdi dir="ltr">SQL Server 2025</bdi> و <bdi dir="ltr">Azure Cosmos DB</bdi>!):</strong> خوارزمية <bdi dir="ltr">Graph</bdi> (<bdi dir="ltr">Vamana Graph</bdi>) مصممة خصيصاً للعمل <strong>من أقراص <bdi dir="ltr">SSD/NVMe</bdi> مع ذاكرة <bdi dir="ltr">RAM</bdi> صغيرة جداً</strong> (فقط ~10% من حجم المتجهات في <bdi dir="ltr">RAM</bdi> بفضل <bdi dir="ltr">Product Quantization</bdi>!)، فتمنح أداءً قريباً من <bdi dir="ltr">HNSW</bdi> على مئات الملايين من المتجهات بأقل تكلفة <bdi dir="ltr">RAM</bdi>!</li>
+<li><strong>ميزة <bdi dir="ltr">SQL Server 2025</bdi> التاريخية (<code dir="ltr">VECTOR</code> + <code dir="ltr">DiskANN</code>):</strong>
+  لأول مرة، يمكنك تخزين متجهات الذكاء الاصطناعي <strong><code dir="ltr">VECTOR(1536)</code></strong> بجانب بياناتك العلائقية مباشرة داخل <bdi dir="ltr">SQL Server 2025</bdi>، مع دعم <strong>Exact Search (<code dir="ltr">VECTOR_DISTANCE</code>)</strong> و <strong>Approximate Search (<code dir="ltr">CREATE VECTOR INDEX</code> مع <code dir="ltr">TYPE = 'DiskANN'</code> و <code dir="ltr">VECTOR_SEARCH</code>)</strong> و <strong>ACID + Security + Backups</strong> بدون تشغيل <bdi dir="ltr">Vector DB</bdi> منفصل!</li>
+</ul>
+<blockquote class="callout-warning">
+<p>⚠️ تنبيه:
+<strong><bdi dir="ltr">Common Misconceptions Corrected</bdi> (تصحيحات حرجة من <bdi dir="ltr">Microsoft Learn</bdi>):</strong>
+1. <strong>خرافة "كل مشروع <bdi dir="ltr">AI</bdi> لازم يشتري <bdi dir="ltr">Dedicated Vector DB</bdi> زي <bdi dir="ltr">Pinecone</bdi> من أول يوم":</strong> غير صحيح في 2025/2026! لو بياناتك بالفعل في <strong>SQL Server 2025</strong> (أو <bdi dir="ltr">PostgreSQL</bdi> <code dir="ltr">pgvector</code>) وحجمها من آلاف إلى بضعة ملايين وثيقة، فاستخدام <strong>SQL Server 2025 Native <code dir="ltr">VECTOR</code> + <code dir="ltr">DiskANN</code></strong> يلغي تماماً صداع المزامنة (<bdi dir="ltr">Outbox/CDC</bdi>) والتكلفة المزدوجة ويسمح بدمج <code dir="ltr">JOIN</code> و <code dir="ltr">Row-Level Security</code> مع البحث الدلالي في استعلام واحد!
+2. <strong>مشكلة <bdi dir="ltr">Post-Filtering</bdi> مع <bdi dir="ltr">ANN Indexes</bdi> (<code dir="ltr">TOP_N</code>):</strong> مثل <code dir="ltr">CONTAINSTABLE</code> بالضبط، عند استخدام <code dir="ltr">VECTOR_SEARCH</code> بـ <code dir="ltr">TOP_N = 10</code> ثم تطبيق <code dir="ltr">WHERE TenantID = 5</code> بعده، قد تضيع النتائج الصالحة! (لذلك يفضّل استخدام <strong>Pre-Filtering</strong> أو زيادة <code dir="ltr">TOP_N</code> أو استخدام محركات تدعم <bdi dir="ltr">Filtered ANN</bdi> مثل <bdi dir="ltr">Qdrant / Azure AI Search</bdi>).</p>
+</blockquote>
+<hr/>
+<h2 dir="ltr" id="2-from-zero" style="text-align: right;">2. From Zero</h2>
+<p>تخيل إنك بتدور على <strong>أقرب صيدلية</strong> في خريطة مصر كلها (<code dir="ltr">100,000</code> صيدلية):</p>
+<ul>
+<li><strong>Exact k-NN (<code dir="ltr">VECTOR_DISTANCE</code> Scan):</strong> بتقيس المسافة بالمسطرة بين بيتك وبين الـ 100,000 صيدلية في كل محافظات مصر واحدة واحدة! دقة 100% لكن بطيء جداً!</li>
+<li><strong><code dir="ltr">IVF</code>:</strong> قسمت مصر لـ 27 محافظة (<code dir="ltr">Clusters</code>) -&gt; بتدور بس جوه محافظة القاهرة والجيزة!</li>
+<li><strong><code dir="ltr">HNSW</code>:</strong> زي نظام الطرق السريعة: بتاخد <strong>الطريق الدائري الإقليمي</strong> (الطبقة العليا — قفزات سريعة لمسافات طويلة)، وبعدين تنزل <strong>محور رئيسي</strong> (الطبقة الوسطى)، وبعدين تدخل <strong>الشارع الجانبي</strong> (الطبقة السفلية) وتوصل لأقرب صيدلية في ثانيتين! بس عيبها إنك لازم تكون حافظ الخريطة كلها في دماغك (<code dir="ltr">RAM</code>)!</li>
+<li><strong><code dir="ltr">DiskANN</code> (SQL Server 2025):</strong> بتحتفظ في دماغك (<code dir="ltr">RAM</code>) <strong>بخريطة مصغّرة مضغوطة بس</strong>، والتفاصيل الكاملة محطوطة في كتاب سريع على المكتب (<code dir="ltr">NVMe SSD</code>) -&gt; نفس السرعة تقريباً بـ <strong>عُشر استهلاك الذاكرة (<code dir="ltr">RAM</code>)</strong>!</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="3-deep-dive" style="text-align: right;">3. Deep Dive</h2>
+<h3 dir="ltr" id="31-live-sql-server-2025-native-vector-table-semantic-search-executed-verified-on-sql-server-2025" style="text-align: right;">3.1 Live SQL Server 2025 Native <code dir="ltr">VECTOR</code> Table &amp; Semantic Search (Executed &amp; Verified on SQL Server 2025!)</h3>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="c1">-- 1) إنشاء جدول بعمود VECTOR أصلي (SQL Server 2025)</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">KnowledgeBase</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">DocID</span><span class="w">      </span><span class="nb">INT</span><span class="w"> </span><span class="k">IDENTITY</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Category</span><span class="w">   </span><span class="n">NVARCHAR</span><span class="p">(</span><span class="mi">50</span><span class="p">)</span><span class="w">  </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Title</span><span class="w">      </span><span class="n">NVARCHAR</span><span class="p">(</span><span class="mi">200</span><span class="p">)</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Embedding</span><span class="w">  </span><span class="n">VECTOR</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span><span class="w">     </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="c1">-- في الإنتاج: VECTOR(1536) أو VECTOR(512)</span>
+<span class="p">);</span>
+<span class="k">GO</span>
+
+<span class="c1">-- 2) إدخال الوثائق مع المتجهات (يُخزن داخلياً كـ Binary مضغوط ويُكتب كـ JSON Array!)</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">KnowledgeBase</span><span class="w"> </span><span class="p">(</span><span class="n">Category</span><span class="p">,</span><span class="w"> </span><span class="n">Title</span><span class="p">,</span><span class="w"> </span><span class="n">Embedding</span><span class="p">)</span><span class="w"> </span><span class="k">VALUES</span>
+<span class="p">(</span><span class="n">N</span><span class="s1">'Database'</span><span class="p">,</span><span class="w"> </span><span class="n">N</span><span class="s1">'SQL Server Backup and Point-in-Time Recovery'</span><span class="p">,</span><span class="w"> </span><span class="k">CAST</span><span class="p">(</span><span class="s1">'[0.92, 0.10, 0.05]'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">VECTOR</span><span class="p">(</span><span class="mi">3</span><span class="p">))),</span>
+<span class="p">(</span><span class="n">N</span><span class="s1">'Database'</span><span class="p">,</span><span class="w"> </span><span class="n">N</span><span class="s1">'Optimizing Clustered Indexes and B-Tree Pages'</span><span class="p">,</span><span class="w"> </span><span class="k">CAST</span><span class="p">(</span><span class="s1">'[0.88, 0.15, 0.08]'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">VECTOR</span><span class="p">(</span><span class="mi">3</span><span class="p">))),</span>
+<span class="p">(</span><span class="n">N</span><span class="s1">'Frontend'</span><span class="p">,</span><span class="w"> </span><span class="n">N</span><span class="s1">'CSS Grid and Responsive Flexbox Layouts'</span><span class="p">,</span><span class="w">       </span><span class="k">CAST</span><span class="p">(</span><span class="s1">'[0.05, 0.95, 0.10]'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">VECTOR</span><span class="p">(</span><span class="mi">3</span><span class="p">))),</span>
+<span class="p">(</span><span class="n">N</span><span class="s1">'AI'</span><span class="p">,</span><span class="w">       </span><span class="n">N</span><span class="s1">'Building RAG Pipelines with Vector Embeddings'</span><span class="p">,</span><span class="w"> </span><span class="k">CAST</span><span class="p">(</span><span class="s1">'[0.12, 0.10, 0.96]'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">VECTOR</span><span class="p">(</span><span class="mi">3</span><span class="p">)));</span>
+<span class="k">GO</span>
+
+<span class="c1">-- 3) البحث الدلالي مع Relational Pre-Filter + Distance Threshold!</span>
+<span class="k">DECLARE</span><span class="w"> </span><span class="o">@</span><span class="n">UserQuery</span><span class="w"> </span><span class="n">VECTOR</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">CAST</span><span class="p">(</span><span class="s1">'[0.90, 0.12, 0.06]'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">VECTOR</span><span class="p">(</span><span class="mi">3</span><span class="p">));</span><span class="w"> </span><span class="c1">-- استعلام عن SQL Performance</span>
+
+<span class="k">SELECT</span><span class="w"> </span><span class="n">TOP</span><span class="w"> </span><span class="p">(</span><span class="mi">5</span><span class="p">)</span>
+<span class="w">    </span><span class="n">DocID</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Category</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Title</span><span class="p">,</span>
+<span class="w">    </span><span class="k">CAST</span><span class="p">(</span><span class="n">VECTOR_DISTANCE</span><span class="p">(</span><span class="s1">'cosine'</span><span class="p">,</span><span class="w"> </span><span class="o">@</span><span class="n">UserQuery</span><span class="p">,</span><span class="w"> </span><span class="n">Embedding</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="nb">DECIMAL</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span><span class="mi">5</span><span class="p">))</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">CosineDistance</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">KnowledgeBase</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">Category</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">N</span><span class="s1">'Database'</span><span class="w"> </span><span class="c1">-- Relational Pre-Filter مباشر بدون Sync Lag!</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">VECTOR_DISTANCE</span><span class="p">(</span><span class="s1">'cosine'</span><span class="p">,</span><span class="w"> </span><span class="o">@</span><span class="n">UserQuery</span><span class="p">,</span><span class="w"> </span><span class="n">Embedding</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">.</span><span class="mi">25</span><span class="w"> </span><span class="c1">-- Threshold لمنع النتائج البعيدة!</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">CosineDistance</span><span class="w"> </span><span class="k">ASC</span><span class="p">;</span>
+<span class="k">GO</span>
+</code></pre></div>
+<h3 dir="ltr" id="32-scaling-to-millions-in-sql-server-2025-with-diskann-vector-index" style="text-align: right;">3.2 Scaling to Millions in SQL Server 2025 with DiskANN Vector Index</h3>
+<p>عندما يتجاوز الجدول ~50,000 صف، نضيف <strong>DiskANN Vector Index</strong> ونستعلم بـ <code dir="ltr">VECTOR_SEARCH</code>:</p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="c1">-- إنشاء DiskANN Vector Index في SQL Server 2025 (يتطلب Preview/GA flag حسب إصدار SQL 2025)</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="n">VECTOR</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">IX_KnowledgeBase_Embedding</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">KnowledgeBase</span><span class="w"> </span><span class="p">(</span><span class="n">Embedding</span><span class="p">)</span>
+<span class="k">WITH</span><span class="w"> </span><span class="p">(</span><span class="n">METRIC</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'cosine'</span><span class="p">,</span><span class="w"> </span><span class="k">TYPE</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'DiskANN'</span><span class="p">);</span>
+
+<span class="c1">-- البحث السريع عبر DiskANN Index (Approximate Nearest Neighbor)</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">d</span><span class="p">.</span><span class="n">DocID</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="p">.</span><span class="n">Title</span><span class="p">,</span><span class="w"> </span><span class="n">vs</span><span class="p">.</span><span class="n">distance</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">VECTOR_SEARCH</span><span class="p">(</span>
+<span class="w">    </span><span class="k">TABLE</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">KnowledgeBase</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">d</span><span class="p">,</span>
+<span class="w">    </span><span class="k">COLUMN</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="n">Embedding</span><span class="p">,</span>
+<span class="w">    </span><span class="n">SIMILAR_TO</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">@</span><span class="n">UserQuery</span><span class="p">,</span>
+<span class="w">    </span><span class="n">METRIC</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="s1">'cosine'</span><span class="p">,</span>
+<span class="w">    </span><span class="n">TOP_N</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span>
+<span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">vs</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">vs</span><span class="p">.</span><span class="n">distance</span><span class="w"> </span><span class="k">ASC</span><span class="p">;</span>
+</code></pre></div>
+<hr/>
+<h2 dir="ltr" id="4-beyond-the-slides" style="text-align: right;">4. Beyond the Slides</h2>
+<ol>
+<li><strong>معاملات ضبط <code dir="ltr">HNSW</code> الثلاثة التي يُسأل عنها الـ <bdi dir="ltr">Seniors</bdi> (في <bdi dir="ltr">Azure AI Search / Qdrant / Elasticsearch</bdi>):</strong></li>
+<li><strong><code dir="ltr">m</code> (افتراضي 4–16):</strong> عدد الروابط الثنائية لكل عقدة في الـ <bdi dir="ltr">Graph</bdi> (زيادته ترفع <bdi dir="ltr">Recall</bdi> وتزيد <bdi dir="ltr">RAM</bdi>).</li>
+<li><strong><code dir="ltr">efConstruction</code> (افتراضي 200–400):</strong> عمق البحث أثناء <strong>بناء الفهرس</strong> (زيادته تبطّئ الـ <bdi dir="ltr">Indexing</bdi> لكن ترفع جودة الـ <bdi dir="ltr">Graph</bdi>).</li>
+<li><strong><code dir="ltr">efSearch</code> (افتراضي 100–500):</strong> عمق البحث أثناء <strong>وقت الاستعلام</strong> (زيادته ترفع الـ <bdi dir="ltr">Recall</bdi> قليلاً على حساب بضع مللي ثوانٍ إضافية!).</li>
+<li><strong>لماذا <code dir="ltr">DiskANN</code> ثورة معمارية في قواعد البيانات؟</strong>
+   لأن أكبر عيب في <bdi dir="ltr">HNSW</bdi> هو أن 100 مليون متجه (<code dir="ltr">1536</code> بُعداً) يحتاجون <strong>~1 TB RAM</strong> (بتكلفة شهرية ضخمة جداً في السحابة!). أما <strong>DiskANN</strong> فيشغّل نفس الـ 100 مليون متجه على سيرفر فيه <strong>64 GB RAM + NVMe SSD</strong> فقط بأداء ~5–15 <bdi dir="ltr">ms</bdi> و <bdi dir="ltr">Recall</bdi> &gt; 95%!</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="5-comparisons" style="text-align: right;">5. Comparisons</h2>
+<h3 dir="ltr" id="51-exact-k-nn-vs-hnsw-vs-ivf-vs-diskann" style="text-align: right;">5.1 Exact k-NN vs HNSW vs IVF vs DiskANN</h3>
+<table>
+<thead>
+<tr>
+<th>الخوارزمية</th>
+<th>الدقة (<bdi dir="ltr">Recall</bdi>)</th>
+<th>استهلاك <bdi dir="ltr">RAM</bdi></th>
+<th>سرعة البحث (10<bdi dir="ltr">M</bdi> صف)</th>
+<th>زمن بناء الفهرس</th>
+<th>أبرز المحركات</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Exact k-NN (Flat)</strong></td>
+<td><strong>100%</strong></td>
+<td>منخفض</td>
+<td>بطيء جداً (ثوانٍ)</td>
+<td>صفر (لا فهرس)</td>
+<td>SQL <code dir="ltr">VECTOR_DISTANCE</code> (&lt; 50<bdi dir="ltr">k</bdi> صف)</td>
+</tr>
+<tr>
+<td><strong><code dir="ltr">HNSW</code></strong></td>
+<td>عالية جداً (<code dir="ltr">95–99%</code>)</td>
+<td><strong>مرتفع جداً (<bdi dir="ltr">In-Memory</bdi>)</strong></td>
+<td><strong>الأسرع (<code dir="ltr">1–5 ms</code>)</strong></td>
+<td>بطيء</td>
+<td>Azure AI Search, Qdrant, Elasticsearch</td>
+</tr>
+<tr>
+<td><strong><code dir="ltr">IVF</code></strong></td>
+<td>متوسطة–عالية (<code dir="ltr">90–96%</code>)</td>
+<td>متوسط</td>
+<td>سريع (<code dir="ltr">5–20 ms</code>)</td>
+<td>سريع (يحتاج تدريب)</td>
+<td>FAISS, Milvus, pgvector</td>
+</tr>
+<tr>
+<td><strong><code dir="ltr">DiskANN</code></strong></td>
+<td>عالية جداً (<code dir="ltr">95–99%</code>)</td>
+<td><strong>منخفض جداً (<bdi dir="ltr">SSD-Backed</bdi>!)</strong></td>
+<td>سريع جداً (<code dir="ltr">3–15 ms</code>)</td>
+<td>متوسط</td>
+<td><strong>SQL Server 2025, Azure Cosmos DB</strong></td>
+</tr>
+</tbody>
+</table>
+<h3 dir="ltr" id="52-sql-server-2025-native-vector-vs-dedicated-vector-db-qdrant-pinecone-vs-azure-ai-search" style="text-align: right;">5.2 SQL Server 2025 Native <code dir="ltr">VECTOR</code> vs Dedicated Vector DB (Qdrant / Pinecone) vs Azure AI Search</h3>
+<table>
+<thead>
+<tr>
+<th>المعيار</th>
+<th>SQL Server 2025 (<code dir="ltr">VECTOR</code> + <code dir="ltr">DiskANN</code>)</th>
+<th>Dedicated Vector DB (Qdrant / Pinecone)</th>
+<th>Azure AI Search</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>تزامن البيانات العلائقية</strong></td>
+<td><strong>صفر <bdi dir="ltr">Sync Lag</bdi> (نفس القاعدة و <bdi dir="ltr">ACID</bdi>!)</strong></td>
+<td>يحتاج <bdi dir="ltr">Outbox/CDC Sync</bdi></td>
+<td>Built-in Indexers</td>
+</tr>
+<tr>
+<td><strong>Hybrid Search (BM25 + Vector + RRF)</strong></td>
+<td>ممكن بدمج <bdi dir="ltr">FTS + Vector</bdi> في <bdi dir="ltr">T-SQL</bdi></td>
+<td>محدود / ثانوي</td>
+<td><strong>مدمج أصلياً + <bdi dir="ltr">Semantic Reranker</bdi>!</strong></td>
+</tr>
+<tr>
+<td><strong>أقصى حجم توسع</strong></td>
+<td>حتى عشرات الملايين داخل <bdi dir="ltr">SQL</bdi></td>
+<td><strong>مليارات المتجهات (<bdi dir="ltr">Distributed</bdi>)</strong></td>
+<td>عشرات–مئات الملايين (<bdi dir="ltr">PaaS</bdi>)</td>
+</tr>
+<tr>
+<td><strong>الأنسب لـ</strong></td>
+<td>تطبيقات .<bdi dir="ltr">NET/SQL</bdi> القائمة فوراً</td>
+<td>أنظمة <bdi dir="ltr">AI-First</bdi> ضخمة بمئات الملايين</td>
+<td>أنظمة <bdi dir="ltr">Enterprise RAG</bdi> على <bdi dir="ltr">Azure</bdi></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Decision Rule:</strong> إذا كانت بياناتك في <strong>SQL Server 2025</strong> وحجمك حتى بضعة ملايين وثيقة -&gt; ابدأ بـ <strong>SQL Server 2025 Native <code dir="ltr">VECTOR</code></strong> (صفر <bdi dir="ltr">Sync</bdi>، صفر خدمة جديدة!)؛ وإذا كنت تبني <strong>Enterprise RAG</strong> على <bdi dir="ltr">Azure</bdi> وتحتاج <bdi dir="ltr">Hybrid Search + Semantic Reranker</bdi> مُدار -&gt; اختر <strong>Azure AI Search</strong>؛ وإذا تجاوزت عشرات/مئات الملايين من المتجهات بمتطلبات <bdi dir="ltr">Filtered ANN</bdi> قصوى -&gt; اختر <strong>Qdrant / Pinecone</strong>!</p>
+<hr/>
+<h2 dir="ltr" id="6-definitions" style="text-align: right;">6. Definitions</h2>
+<ul>
+<li><strong>Exact k-NN (Brute-Force):</strong> حساب المسافة ضد كل المتجهات في الجدول للحصول على دقة 100%.</li>
+<li><strong>ANN (Approximate Nearest Neighbor):</strong> فهرسة ذكية تجد أقرب المتجهات بسرعة فائقة (<code dir="ltr">O(log N)</code>) بدقة تقريبية عالية (<code dir="ltr">95–99% Recall</code>).</li>
+<li><strong>Recall@K:</strong> نسبة النتائج الحقيقية الصحيحة التي أعادها فهرس الـ <bdi dir="ltr">ANN</bdi> ضمن أعلى <code dir="ltr">K</code> نتائج مقارنة بالبحث الدقيق <bdi dir="ltr">Exact k-NN.</bdi></li>
+<li><strong>HNSW:</strong> خوارزمية <bdi dir="ltr">ANN</bdi> رسومية متعددة الطبقات فائقة السرعة لكنها تستهلك <bdi dir="ltr">RAM</bdi> عالية.</li>
+<li><strong>DiskANN:</strong> خوارزمية <bdi dir="ltr">ANN</bdi> من <bdi dir="ltr">Microsoft Research</bdi> مصممة للعمل من أقراص <bdi dir="ltr">SSD</bdi> باستهلاك <bdi dir="ltr">RAM</bdi> منخفض جداً ومُدمجة في <bdi dir="ltr">SQL Server 2025</bdi> و <bdi dir="ltr">Azure Cosmos DB.</bdi></li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="7-real-world-usage" style="text-align: right;">7. Real-World Usage</h2>
+<p>في تطبيق <strong>ASP.NET Core + SQL Server 2025</strong> لإدارة العقود والمستندات القانونية (120,000 عقد):</p>
+<ul>
+<li>بدلاً من إضافة قاعدة بيانات خارجية، أضاف الفريق عمود <code dir="ltr">Embedding VECTOR(1536)</code> لجدول <code dir="ltr">dbo.Contracts</code> في <bdi dir="ltr">SQL Server 2025.</bdi></li>
+<li>بفضل وجود الـ <bdi dir="ltr">Vectors</bdi> داخل <bdi dir="ltr">SQL Server</bdi>، تُطبّق صلاحيات <strong>Row-Level Security (RLS)</strong> وفلترة <code dir="ltr">TenantID</code> و <code dir="ltr">ACID</code> تلقائياً مع البحث الدلالي دون أي تسريب بيانات بين العملاء (<bdi dir="ltr">Multi-Tenant AI Safety</bdi>)!</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="8-common-mistakes" style="text-align: right;">8. Common Mistakes</h2>
+<h3 id="mistake-1-embeddings-nvarcharmax-json-sql-server-vectorn"><bdi dir="ltr">Mistake 1:</bdi> تخزين الـ <bdi dir="ltr">Embeddings</bdi> كـ <code dir="ltr">NVARCHAR(MAX)</code> <bdi dir="ltr">JSON</bdi> في <bdi dir="ltr">SQL Server</bdi> بدلاً من <code dir="ltr">VECTOR(n)</code></h3>
+<p><strong><bdi dir="ltr">BAD</bdi> (يستهلك مساحة 4 أضعاف ويحتاج <bdi dir="ltr">Parsing</bdi> بطيء في كل استعلام ولا يدعم <code dir="ltr">VECTOR_DISTANCE</code> السريع!):</strong></p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">DocsBad</span><span class="w"> </span><span class="p">(</span><span class="n">DocID</span><span class="w"> </span><span class="nb">INT</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span><span class="w"> </span><span class="n">EmbeddingJson</span><span class="w"> </span><span class="n">NVARCHAR</span><span class="p">(</span><span class="k">MAX</span><span class="p">));</span>
+</code></pre></div>
+<p><strong><bdi dir="ltr">GOOD</bdi> (استخدم نوع <code dir="ltr">VECTOR(n)</code> الأصلي في <bdi dir="ltr">SQL Server 2025</bdi> بتخزين <bdi dir="ltr">Binary</bdi> محسن وحسابات <bdi dir="ltr">SIMD</bdi>!):</strong></p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">DocsGood</span><span class="w"> </span><span class="p">(</span><span class="n">DocID</span><span class="w"> </span><span class="nb">INT</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span><span class="w"> </span><span class="n">Embedding</span><span class="w"> </span><span class="n">VECTOR</span><span class="p">(</span><span class="mi">1536</span><span class="p">));</span>
+</code></pre></div>
+<h3 id="mistake-2-post-filtering-ann-top_n"><bdi dir="ltr">Mistake 2:</bdi> تجاهل مشكلة <bdi dir="ltr">Post-Filtering</bdi> في استعلامات <bdi dir="ltr">ANN</bdi> (<code dir="ltr">TOP_N</code>)</h3>
+<p><strong>BAD:</strong> طلب <code dir="ltr">TOP_N = 10</code> من فهرس <bdi dir="ltr">ANN</bdi> على كل العملاء ثم عمل <code dir="ltr">WHERE TenantId = 99</code> في التطبيق -&gt; قد يرجع <strong>0 نتائج</strong> لأن الـ 10 الأوائل يخصون عملاء آخرين!<br/>
+<strong>GOOD:</strong> استخدم <strong>Pre-Filtering</strong> المدمج في المحرك (أو <bdi dir="ltr">Partition/Namespace</bdi> لكل <bdi dir="ltr">Tenant</bdi> في <bdi dir="ltr">Vector DB</bdi>، أو زيادة <code dir="ltr">TOP_N</code> مع تصفية دقيقة).</p>
+<hr/>
+<h2 dir="ltr" id="9-best-practices" style="text-align: right;">9. Best Practices</h2>
+<ol>
+<li><strong>استخدم <bdi dir="ltr">Exact Search</bdi> (<code dir="ltr">VECTOR_DISTANCE</code>)</strong> للجداول الأقل من ~50,000 صف (دقة 100% وسريع جداً بفضل تعليمات <bdi dir="ltr">SIMD</bdi>)، وانتقل إلى <strong>DiskANN / HNSW</strong> عند تجاوز ذلك.</li>
+<li><strong>طبّق <bdi dir="ltr">Multi-Tenant Isolation</bdi> دائماً</strong> (فلترة صارمة بـ <code dir="ltr">TenantId</code> قبل عرض أي نتيجة للمستخدم أو للـ <bdi dir="ltr">LLM</bdi>!).</li>
+<li><strong>قِس <code dir="ltr">Recall@10</code> و <code dir="ltr">p95 Latency</code></strong> عند ضبط معاملات <code dir="ltr">HNSW</code> (<code dir="ltr">efSearch</code>) بدلاً من التخمين.</li>
+<li><strong>استخدم <code dir="ltr">float16</code> أو <bdi dir="ltr">Dimension Reduction</bdi></strong> عندما تتجاوز ملايين المتجهات لتوفير <bdi dir="ltr">RAM</bdi> وتكلفة الكلاود.</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="10-senior-insights" style="text-align: right;">10. Senior Insights</h2>
+<ul>
+<li>
+<p><strong>استخدام تعليمات <bdi dir="ltr">CPU SIMD</bdi> (<bdi dir="ltr">AVX-512</bdi>) داخل <bdi dir="ltr">SQL Server 2025:</bdi></strong>
+  السبب وراء سرعة <code dir="ltr">VECTOR_DISTANCE</code> المذهلة في <bdi dir="ltr">SQL Server 2025</bdi> حتى بدون <bdi dir="ltr">Index</bdi> (لمئات الآلاف من الصفوف الصغيرة) هو تخزين نوع <code dir="ltr">VECTOR(n)</code> بصيغة <bdi dir="ltr">Binary</bdi> متراصة تُعالَج مباشرة بتعليمات <strong>SIMD (Single Instruction, Multiple Data)</strong> في المعالج، فتُحسب المسافة لـ 16 رقماً عشرياً في دورة <bdi dir="ltr">CPU</bdi> واحدة!</p>
+</li>
+<li>
+<p><strong>تطور هندسة قواعد البيانات:</strong> اليوم نرى تقارباً واضحاً (<bdi dir="ltr">Convergence</bdi>): <strong>SQL Server 2025</strong> أضاف <code dir="ltr">VECTOR</code> و <code dir="ltr">DiskANN</code> و <code dir="ltr">JSON</code> الأصلي، بينما <strong>Elasticsearch</strong> أضاف <code dir="ltr">dense_vector</code> و <code dir="ltr">HNSW</code>؛ لذلك القرار المعماري الذكي دائماً هو: <strong>"لا تضف قاعدة بيانات منفصلة جديدة إلا إذا تجاوزت قدرات محركك الحالي فعلاً!"</strong></p>
+</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="11-interview-questions" style="text-align: right;">11. Interview Questions</h2>
+<h3 id="q1-junior-ann-hnsw-diskann-exact-k-nn"><bdi dir="ltr">Q1</bdi> (<bdi dir="ltr">Junior</bdi>): لماذا نحتاج خوارزميات <code dir="ltr">ANN</code> مثل <code dir="ltr">HNSW</code> أو <code dir="ltr">DiskANN</code> بدلاً من البحث الدقيق (<code dir="ltr">Exact k-NN</code>)؟</h3>
+<p><strong>Model Answer:</strong>
+البحث الدقيق (<code dir="ltr">Exact k-NN</code>) يقارن استعلام المستخدم بكل متجه في الجدول (<bdi dir="ltr">Full Scan</bdi>)، مما يصبح بطيئاً جداً عند مئات الآلاف والملايين من المتجهات عالية الأبعاد (<code dir="ltr">1536</code> بُعداً). خوارزميات <strong><code dir="ltr">ANN</code></strong> (مثل <code dir="ltr">HNSW</code> و <code dir="ltr">DiskANN</code>) تبني هياكل فهرسة ذكية تجد أقرب المتجهات في بضع مللي ثوانٍ بدقة عالية جداً (<code dir="ltr">95–99% Recall</code>).</p>
+<ul>
+<li><strong>Follow-up:</strong> حتى أي عدد صفوف تقريباً يظل <code dir="ltr">VECTOR_DISTANCE</code> (<bdi dir="ltr">Exact Search</bdi>) كافياً وسريعاً في <bdi dir="ltr">SQL Server 2025</bdi>؟ (الإجابة: حتى ~50,000 صف حسب توصية <bdi dir="ltr">Microsoft Learn</bdi>).</li>
+<li><strong>Red Flag Answer:</strong> "<code dir="ltr">HNSW</code> دايماً بيعطي دقة 100% زي <bdi dir="ltr">Exact Search.</bdi>"</li>
+</ul>
+<h3 id="q2-mid-hnsw-diskann-ram"><bdi dir="ltr">Q2</bdi> (<bdi dir="ltr">Mid</bdi>): إيه الفرق الجوهري بين <code dir="ltr">HNSW</code> و <code dir="ltr">DiskANN</code> من حيث استهلاك الذاكرة (<bdi dir="ltr">RAM</bdi>) والتكلفة؟</h3>
+<p><strong>Model Answer:</strong>
+<strong><code dir="ltr">HNSW</code></strong> يحتفظ بالـ <bdi dir="ltr">Graph</bdi> متعدد الطبقات كاملاً في الـ <strong>RAM</strong>، فيعطي أسرع زمن استجابة (<code dir="ltr">1–5 ms</code>) لكنه مكلف جداً في الذاكرة عند عشرات الملايين من المتجهات. أما <strong><code dir="ltr">DiskANN</code></strong> (المُدمج في <bdi dir="ltr">SQL Server 2025</bdi> و <bdi dir="ltr">Azure Cosmos DB</bdi>) فمصمم للعمل من <strong>NVMe SSD</strong> مع الاحتفاظ بنسخة مضغوطة صغيرة فقط في <bdi dir="ltr">RAM</bdi>، فيقدم أداءً مقارباً لـ <bdi dir="ltr">HNSW</bdi> بتكلفة <bdi dir="ltr">RAM</bdi> أقل بـ 5–10 أضعاف!</p>
+<ul>
+<li><strong>Follow-up:</strong> ما معنى معامل <code dir="ltr">efSearch</code> في <code dir="ltr">HNSW</code>؟ (الإجابة: يحدد عمق الاستكشاف وقت الاستعلام؛ زيادته ترفع الـ <bdi dir="ltr">Recall</bdi> على حساب زيادة طفيفة في الـ <bdi dir="ltr">Latency</bdi>).</li>
+<li><strong>Red Flag Answer:</strong> "<code dir="ltr">DiskANN</code> أبطأ بـ 100 مرة لأنه على الديسك."</li>
+</ul>
+<h3 id="q3-senior-sql-server-2025-native-vector-dedicated-vector-db-qdrant-pinecone-azure-ai-search"><bdi dir="ltr">Q3</bdi> (<bdi dir="ltr">Senior</bdi>): متى تختار <strong>SQL Server 2025 Native <code dir="ltr">VECTOR</code></strong> ومتى تختار <strong>Dedicated Vector DB</strong> (مثل <bdi dir="ltr">Qdrant / Pinecone</bdi>) أو <strong>Azure AI Search</strong>؟</h3>
+<p><strong>Model Answer:</strong></p>
+<ul>
+<li>أختار <strong>SQL Server 2025 Native <code dir="ltr">VECTOR</code> + <code dir="ltr">DiskANN</code></strong> عندما تكون بياناتي بالفعل في <bdi dir="ltr">SQL Server</bdi> وحجمها من آلاف إلى بضعة ملايين وثيقة، وأحتاج <strong>Zero Sync Lag</strong> و <strong>ACID</strong> و <strong>Relational Joins / Row-Level Security</strong> بدون تعقيد تشغيل محرك إضافي.</li>
+<li>أختار <strong>Azure AI Search</strong> لأنظمة <strong>Enterprise RAG</strong> على <bdi dir="ltr">Azure</bdi> عندما أحتاج <strong>Hybrid Search (BM25 + HNSW + RRF) + Semantic Reranker + Built-in Document Indexers</strong> كخدمة مُدارة.</li>
+<li>أختار <strong>Dedicated Vector DB (Qdrant / Pinecone)</strong> عندما أبني نظاماً <bdi dir="ltr">AI-First</bdi> بمئات الملايين/المليارات من المتجهات بضغط قراءة/كتابة فائق و <bdi dir="ltr">Filtered ANN</bdi> متقدم عبر عدة مناطق جغرافية.</li>
+<li><strong>Follow-up:</strong> كيف تعالج مشكلة <bdi dir="ltr">Post-Filtering</bdi> في أنظمة <bdi dir="ltr">Multi-Tenant</bdi> مع <bdi dir="ltr">Vector Search</bdi>؟ (الإجابة: باستخدام <bdi dir="ltr">Pre-Filtering</bdi> المدعوم في المحرك، أو عزل لكل <bdi dir="ltr">Tenant</bdi> عبر <bdi dir="ltr">Partition/Namespace</bdi>، لمنع إرجاع <code dir="ltr">0</code> نتائج أو تسريب بيانات بين العملاء!).</li>
+<li><strong>Red Flag Answer:</strong> "نحفظ كل الـ <bdi dir="ltr">Tenants</bdi> معاً ونجلب <code dir="ltr">TOP 10</code> ثم نفلتر بالـ <code dir="ltr">TenantId</code> في كود <bdi dir="ltr">C#.</bdi>" (كارثة دقة وأمان!).</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="12-cheat-sheet" style="text-align: right;">12. Cheat Sheet</h2>
+<table>
+<thead>
+<tr>
+<th>المفهوم</th>
+<th>القاعدة السريعة</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>SQL Server 2025 Exact Search</strong></td>
+<td><code dir="ltr">VECTOR(1536)</code> + <code dir="ltr">VECTOR_DISTANCE('cosine', @q, col)</code> (&lt; 50<bdi dir="ltr">k</bdi> صف)</td>
+</tr>
+<tr>
+<td><strong>SQL Server 2025 ANN Search</strong></td>
+<td><code dir="ltr">CREATE VECTOR INDEX IX_Emb ON T(Emb) WITH (METRIC='cosine', TYPE='DiskANN')</code> + <code dir="ltr">VECTOR_SEARCH</code></td>
+</tr>
+<tr>
+<td><strong>HNSW vs DiskANN</strong></td>
+<td><code dir="ltr">HNSW</code> = أسرع (<bdi dir="ltr">In-Memory RAM</bdi> عالية) · <code dir="ltr">DiskANN</code> = <bdi dir="ltr">SSD-Backed</bdi> (<bdi dir="ltr">RAM</bdi> منخفضة جداً!)</td>
+</tr>
+<tr>
+<td><strong>ضبط <bdi dir="ltr">HNSW</bdi></strong></td>
+<td><code dir="ltr">m</code> (روابط العقدة) · <code dir="ltr">efConstruction</code> (جودة البناء) · <code dir="ltr">efSearch</code> (دقة مقابل سرعة البحث)</td>
+</tr>
+<tr>
+<td><strong>Multi-Tenant Safety</strong></td>
+<td>طبّق <strong>Pre-Filtering</strong> بـ <code dir="ltr">TenantId</code> دائماً ولا تفلتر بعد <code dir="ltr">TOP_N</code>!</td>
+</tr>
+</tbody>
+</table>
+  </main>
+  <script>
+(function() {
+  const saved = localStorage.getItem('sg-theme');
+  if (saved) document.documentElement.setAttribute('data-theme', saved);
+  const btn = document.getElementById('themeToggle');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', cur);
+      localStorage.setItem('sg-theme', cur);
+    });
+  }
+})();
+</script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    if (window.mermaid) {
+      mermaid.initialize({ startOnLoad: true, theme: 'neutral', securityLevel: 'loose' });
+    }
+  </script>
+</body>
+</html>
